@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { updateSettings } from '../api/auth';
 import { fetchExpenses } from '../api/expenses';
 import { ApiError } from '../api/client';
@@ -12,6 +13,7 @@ const CURRENCY_PRESETS = ['₹', '$', '€', '£'];
 
 export function SettingsPage() {
   const { user, refreshUser, logout } = useAuth();
+  const { canInstall, triggerInstall } = useInstallPrompt();
   const navigate = useNavigate();
 
   const [resetDay, setResetDay] = useState<number>(user?.budgetResetDay ?? 1);
@@ -143,6 +145,12 @@ export function SettingsPage() {
           {isExporting ? 'Preparing CSV...' : 'Export CSV'}
         </Button>
       </Card>
+
+      {canInstall && (
+        <Button variant="secondary" onClick={() => void triggerInstall()}>
+          Install App on Phone
+        </Button>
+      )}
 
       <Button
         variant="ghost"

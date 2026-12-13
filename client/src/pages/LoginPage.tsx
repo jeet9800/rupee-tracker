@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { loginUser } from '../api/auth';
 import { ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const redirect = searchParams.get('redirect')?.trim() || '/';
   const { setSession } = useAuth();
+  const { canInstall, triggerInstall } = useInstallPrompt();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,6 +112,14 @@ export function LoginPage() {
           Create account
         </Link>
       </p>
+
+      {canInstall && (
+        <div className="mt-3">
+          <Button variant="secondary" onClick={() => void triggerInstall()}>
+            Install App on Phone
+          </Button>
+        </div>
+      )}
     </main>
   );
 }

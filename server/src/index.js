@@ -20,10 +20,14 @@ const app = express();
 
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: env.clientUrls,
   })
 );
 app.use(express.json());
+
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', service: 'rupee-tracker-api' });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });

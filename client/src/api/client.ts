@@ -1,6 +1,8 @@
-const API_BASE_URL = (
+const rawBase = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
 ).replace(/\/+$/, '');
+
+const API_BASE_URL = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 
 const TOKEN_STORAGE_KEY = 'budget_tracker_token';
 
