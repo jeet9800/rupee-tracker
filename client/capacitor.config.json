@@ -1,0 +1,8 @@
+{
+  "appId": "com.rupeetracker.app",
+  "appName": "Budget Tracker",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0F1115"
+  }
+}
