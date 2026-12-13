@@ -1,0 +1,92 @@
+name: Build Android APK Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'client/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build web client
+        working-directory: client
+        env:
+          VITE_API_BASE_URL: https://rupee-tracker-x9hm.onrender.com/api
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate and sync Capacitor Android project
+        working-directory: client
+        run: |
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+            cp public/icons/icon-512.png "$dir/ic_launcher.png"
+            cp public/icons/icon-512.png "$dir/ic_launcher_round.png"
+          done
+          npx cap sync android
+
+      - name: Build and sign release APK
+        working-directory: client/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -n 1)
+          keytool -genkey -v \
+            -keystore release.keystore \
+            -alias rupeetracker \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android123 -keypass android123 \
+            -dname "CN=Budget Tracker, O=Student, C=IN"
+          APK_IN=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
+            "$APK_IN" \
+            app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass pass:android123 \
+            --key-pass pass:android123 \
+            --out ../../app-release.apk \
+            app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify ../../app-release.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: App v1.0.${{ github.run_number }}
+          body: |
+            Budget Tracker Android APK (`app-release.apk`).
+            Download and tap to install on Android.
+          files: app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
